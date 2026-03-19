@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>إبراهيم والخبزة 🥖🏃‍♂️</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            background-color: #2c3e50;
+            font-family: 'Arial', sans-serif;
+            overflow: hidden;
+            touch-action: none;
+        }
+
+        #game-container {
+            position: relative;
+            box-shadow: 0 0 50px rgba(0,0,0,0.5);
+            border: 5px solid #fff;
+            border-radius: 10px;
+        }
+
+        canvas {
+            background-color: #00c800; /* اللون الأخضر كما في Pygame */
+            display: block;
+        }
+
+        #ui-overlay {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            color: white;
+            font-size: 24px;
+            font-weight: bold;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+            pointer-events: none;
+        }
+
+        #game-over-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            text-align: center;
+            z-index: 10;
+        }
+
+        .btn-restart {
+            margin-top: 20px;
+            padding: 10px 30px;
+            font-size: 20px;
+            background: #f1c40f;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="game-container">
+        <div id="ui-overlay">الخبزات المأكولة: <span id="score-val">0</span></div>
+        
+        <canvas id="gameCanvas"></canvas>
+
+        <div id="game-over-screen">
+            <h1 id="final-msg">مبروك! أكلت 15 خبزة 🍞🎉</h1>
+            <p>اضغط R أو الزر أدناه للعب مرة ثانية</p>
+            <button class="btn-restart" onclick="resetGame()">إعادة اللعب</button>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const scoreElement = document.getElementById('score-val');
+        const gameOverScreen = document.getElementById('game-over-screen');
+
+        // إعدادات الشاشة
+        canvas.width = 800;
+        canvas.height = 600;
+
+        // متغيرات اللعبة
+        let score = 0;
+        let gameOver = false;
+        const targetScore = 15;
+
+        // إبراهيم
+        const ibrahim = {
+            x: 350,
+            y: 250,
+            size: 60,
+            speed: 6,
+            color: '#0064ff' // BLUE
+        };
+
+        // الخبزة
+        const bread = {
+            x: 600,
+            y: 400,
+            size: 45,
+            speed: 4.5
+        };
+
+        // تتبع المفاتيح
+        const keys = {};
+        window.addEventListener('keydown', e => keys[e.code] = true);
+        window.addEventListener('keyup', e => keys[e.code] = false);
+
+        // لإعادة اللعب بمفتاح R
+        window.addEventListener('keydown', e => {
+            if (e.code === 'KeyR' && gameOver) resetGame();
+        });
+
+        function resetGame() {
+            score = 0;
+            bread.speed = 4.5;
+            ibrahim.x = 350;
+            ibrahim.y = 250;
+            bread.x = 600;
+            bread.y = 400;
+            gameOver = false;
+            scoreElement.innerText = "0";
+            gameOverScreen.style.display = 'none';
+            requestAnimationFrame(gameLoop);
+        }
+
+        function drawIbrahim() {
+            // جسم إبراهيم
+            ctx.fillStyle = ibrahim.color;
+            ctx.fillRect(ibrahim.x, ibrahim.y, ibrahim.size, ibrahim.size);
+            
+            // رأس إبراهيم
+            ctx.fillStyle = '#ffdcbc';
+            ctx.beginPath();
+            ctx.arc(ibrahim.x + 30, ibrahim.y + 20, 15, 0, Math.PI * 2);
+            ctx.fill();
+
+            // نص "إبراهيم"
+            ctx.fillStyle = "white";
+            ctx.font = "20px Arial";
+            ctx.textAlign = "center";
+            ctx.fillText("إبراهيم", ibrahim.x + 30, ibrahim.y - 10);
+        }
+
+        function drawBread() {
+            // شكل الخبزة
+            ctx.fillStyle = "#ffd700"; // BREAD_COLOR
+            ctx.beginPath();
+            ctx.ellipse(bread.x + 22, bread.y + 15, 22, 12, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // خطوط الخبز
+            ctx.fillStyle = "#c88c00";
+            ctx.beginPath();
+            ctx.ellipse(bread.x + 22, bread.y + 15, 17, 7, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // نص "خبزة"
+            ctx.fillStyle = "black";
+            ctx.font = "18px Arial";
+            ctx.textAlign = "center";
+            ctx.fillText("خبزة", bread.x + 22, bread.y - 10);
+        }
+
+        function update() {
+            if (gameOver) return;
+
+            // حركة إبراهيم
+            if (keys['ArrowLeft'] || keys['KeyA']) ibrahim.x -= ibrahim.speed;
+            if (keys['ArrowRight'] || keys['KeyD']) ibrahim.x += ibrahim.speed;
+            if (keys['ArrowUp'] || keys['KeyW']) ibrahim.y -= ibrahim.speed;
+            if (keys['ArrowDown'] || keys['KeyS']) ibrahim.y += ibrahim.speed;
+
+            // حدود الشاشة لإبراهيم
+            ibrahim.x = Math.max(0, Math.min(canvas.width - ibrahim.size, ibrahim.x));
+            ibrahim.y = Math.max(0, Math.min(canvas.height - ibrahim.size, ibrahim.y));
+
+            // حركة الخبزة (الهروب الذكي)
+            let dx = bread.x - ibrahim.x;
+            let dy = bread.y - ibrahim.y;
+            let dist = Math.sqrt(dx * dx + dy * dy) + 0.1;
+
+            bread.x += (dx / dist) * bread.speed + (Math.random() * 6 - 3);
+            bread.y += (dy / dist) * bread.speed + (Math.random() * 6 - 3);
+
+            // لو وصلت الخبزة للحافة ترجع عشوائي
+            if (bread.x < 0 || bread.x > canvas.width - 20 || bread.y < 0 || bread.y > canvas.height - 20) {
+                bread.x = Math.random() * (canvas.width - 100) + 50;
+                bread.y = Math.random() * (canvas.height - 100) + 50;
+            }
+
+            // التصادم (أكل الخبزة)
+            let checkX = Math.abs((ibrahim.x + 30) - (bread.x + 22));
+            let checkY = Math.abs((ibrahim.y + 30) - (bread.y + 15));
+
+            if (checkX < 45 && checkY < 40) {
+                score++;
+                scoreElement.innerText = score;
+                bread.speed += 0.7; // تزيد السرعة
+                bread.x = Math.random() * (canvas.width - 100) + 50;
+                bread.y = Math.random() * (canvas.height - 100) + 50;
+            }
+
+            // فحص الفوز
+            if (score >= targetScore) {
+                gameOver = true;
+                gameOverScreen.style.display = 'flex';
+            }
+        }
+
+        function gameLoop() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            update();
+            drawIbrahim();
+            drawBread();
+
+            if (!gameOver) {
+                requestAnimationFrame(gameLoop);
+            }
+        }
+
+        // تشغيل اللعبة
+        gameLoop();
+    </script>
+</body>
+</html>
+
